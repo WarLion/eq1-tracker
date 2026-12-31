@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Conexiones EQ1 Tracker — ESP32 + TMC2209</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; padding:24px; background:#0e1116; color:#e6edf3;
+         font-family: ui-monospace, "DejaVu Sans Mono", Menlo, monospace; }
+  h1 { font-size:17px; letter-spacing:.4px; margin:0 0 4px; color:#7ee787; }
+  .sub { color:#8b949e; font-size:12px; margin-bottom:20px; }
+  .wrap { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .col { min-width:290px; }
+  .box { border:1px solid #30363d; border-radius:8px; padding:12px 14px; background:#161b22; }
+  .box h2 { font-size:13px; margin:0 0 10px; color:#79c0ff; letter-spacing:.5px; }
+  .esp h2 { color:#79c0ff; }
+  .tmc h2 { color:#d2a8ff; }
+  ul { list-style:none; margin:0; padding:0; font-size:12.5px; line-height:1.85; }
+  li b { color:#ffd866; font-weight:600; }
+  .pin { display:inline-block; min-width:62px; color:#8b949e; }
+  .note { margin-top:14px; font-size:11.5px; color:#8b949e; line-height:1.7; }
+  .note b { color:#ffa657; }
+  table { border-collapse:collapse; font-size:12px; margin-top:14px; }
+  td, th { border:1px solid #30363d; padding:5px 10px; text-align:left; }
+  th { background:#1c2128; color:#79c0ff; font-weight:600; }
+  .ok { color:#7ee787; } .warn { color:#ffa657; } .bad { color:#f85149; }
+  svg { display:block; }
+</style>
+</head>
+<body>
+<h1>EQ1 TRACKER — DIAGRAMA DE CONEXIÓN</h1>
+<div class="sub">ESP32 DevKit V1 · TMC2209 V985 (R110) · 42BYGH23-A-21DH · encoder A/B · 12V Buck XL4015</div>
+
+<div class="wrap">
+  <div class="col">
+    <svg width="560" height="470" viewBox="0 0 560 470">
+      <!-- fondo -->
+      <rect x="0" y="0" width="560" height="470" fill="#0e1116"/>
+
+      <!-- ESP32 -->
+      <rect x="20" y="40" width="150" height="300" rx="10" fill="#161b22" stroke="#79c0ff" stroke-width="1.6"/>
+      <text x="95" y="64" text-anchor="middle" fill="#79c0ff" font-size="13" font-family="monospace">ESP32</text>
+      <text x="95" y="80" text-anchor="middle" fill="#8b949e" font-size="10" font-family="monospace">DevKit V1</text>
+
+      <!-- pines ESP -->
+      <g font-size="11.5" font-family="monospace" fill="#e6edf3">
+        <text x="95" y="105" text-anchor="end">D26</text><text x="160" y="105" fill="#8b949e">STEP</text>
+        <text x="95" y="143" text-anchor="end">D25</text><text x="160" y="143" fill="#8b949e">DIR</text>
+        <text x="95" y="181" text-anchor="end">D27</text><text x="160" y="181" fill="#8b949e">EN</text>
+        <text x="95" y="219" text-anchor="end">D17</text><text x="160" y="219" fill="#8b949e">TX2</text>
+        <text x="95" y="257" text-anchor="end">D16</text><text x="160" y="257" fill="#8b949e">RX2</text>
+        <text x="95" y="295" text-anchor="end">D18</text><text x="160" y="295" fill="#8b949e">ENC A</text>
+        <text x="95" y="333" text-anchor="end">D19</text><text x="160" y="333" fill="#8b949e">ENC B</text>
+      </g>
+      <text x="95" y="425" text-anchor="middle" fill="#8b949e" font-size="10" font-family="monospace">D23 → botón encoder</text>
+
+      <!-- TMC2209 -->
+      <rect x="380" y="40" width="160" height="300" rx="10" fill="#161b22" stroke="#d2a8ff" stroke-width="1.6"/>
+      <text x="460" y="64" text-anchor="middle" fill="#d2a8ff" font-size="13" font-family="monospace">TMC2209</text>
+      <text x="460" y="80" text-anchor="middle" fill="#8b949e" font-size="10" font-family="monospace">V985 · PDN_UART</text>
+
+      <g font-size="11.5" font-family="monospace" fill="#e6edf3">
+        <text x="380" y="105">STEP</text>
+        <text x="380" y="143">DIR</text>
+        <text x="380" y="181">EN</text>
+        <text x="380" y="219">PDN_UART</text>
+        <text x="380" y="257">PDN_UART</text>
+        <text x="380" y="295" fill="#8b949e">VM</text>
+        <text x="380" y="333" fill="#8b949e">VIO</text>
+      </g>
+
+      <!-- líneas STEP DIR EN -->
+      <line x1="170" y1="101" x2="375" y2="101" stroke="#58a6ff" stroke-width="1.6"/>
+      <line x1="170" y1="139" x2="375" y2="139" stroke="#58a6ff" stroke-width="1.6"/>
+      <line x1="170" y1="177" x2="375" y2="177" stroke="#58a6ff" stroke-width="1.6"/>
+
+      <!-- UART con R1k -->
+      <line x1="170" y1="215" x2="250" y2="215" stroke="#7ee787" stroke-width="1.6"/>
+      <rect x="250" y="206" width="42" height="18" rx="3" fill="#0e1116" stroke="#7ee787" stroke-width="1.2"/>
+      <text x="271" y="219" text-anchor="middle" fill="#7ee787" font-size="10" font-family="monospace">1k</text>
+      <line x1="292" y1="215" x2="375" y2="215" stroke="#7ee787" stroke-width="1.6"/>
+
+      <line x1="170" y1="253" x2="250" y2="253" stroke="#7ee787" stroke-width="1.6"/>
+      <rect x="250" y="244" width="42" height="18" rx="3" fill="#0e1116" stroke="#7ee787" stroke-width="1.2"/>
+      <text x="271" y="257" text-anchor="middle" fill="#7ee787" font-size="10" font-family="monospace">1k</text>
+      <line x1="292" y1="253" x2="375" y2="253" stroke="#7ee787" stroke-width="1.6"/>
+      <text x="300" y="240" fill="#8b949e" font-size="9.5" font-family="monospace">ambos al mismo nodo</text>
+
+      <!-- VM -->
+      <line x1="300" y1="291" x2="375" y2="291" stroke="#f85149" stroke-width="1.8"/>
+      <text x="300" y="284" fill="#f85149" font-size="10" font-family="monospace">12V (XL4015)</text>
+      <text x="300" y="310" fill="#8b949e" font-size="9.5" font-family="monospace">100µF/35V a GND</text>
+
+      <!-- VIO -->
+      <line x1="300" y1="329" x2="375" y2="329" stroke="#ffd866" stroke-width="1.6"/>
+      <text x="300" y="322" fill="#ffd866" font-size="10" font-family="monospace">3.3V</text>
+
+      <!-- ENC fuera -->
+      <text x="18" y="381" fill="#ffa657" font-size="11" font-family="monospace">ENC A → D18 (pullup int.)</text>
+      <text x="18" y="399" fill="#ffa657" font-size="11" font-family="monospace">ENC B → D19 (pullup int.)</text>
+      <text x="18" y="417" fill="#ffa657" font-size="11" font-family="monospace">BTN → D23 (INPUT_PULLUP)</text>
+      <text x="18" y="435" fill="#8b949e" font-size="10" font-family="monospace">botón del encoder: otro lado a GND</text>
+    </svg>
+  </div>
+
+  <div class="col">
+    <div class="box esp">
+      <h2>ESP32 → TMC2209</h2>
+      <ul>
+        <li><span class="pin">D26</span> <b>STEP</b></li>
+        <li><span class="pin">D25</span> <b>DIR</b></li>
+        <li><span class="pin">D27</span> <b>EN</b> (LOW = activo)</li>
+        <li><span class="pin">D17</span> <b>PDN_UART</b> vía <span class="ok">1kΩ</span></li>
+        <li><span class="pin">D16</span> <b>PDN_UART</b> vía <span class="ok">1kΩ</span> (mismo nodo)</li>
+        <li><span class="pin">3.3V</span> <b>VIO</b></li>
+      </ul>
+    </div>
+
+    <div class="box tmc" style="margin-top:14px">
+      <h2>TMC2209 — alimentación y motor</h2>
+      <ul>
+        <li><span class="pin">VM</span> <b>12V</b> del XL4015 <span class="bad">(no del ESP32)</span></li>
+        <li><span class="pin">GND</span> <b>GND común</b> (estrella en el driver)</li>
+        <li><span class="pin">M1A/M1B</span> <b>bobina A</b> del motor</li>
+        <li><span class="pin">M2A/M2B</span> <b>bobina B</b> del motor</li>
+        <li><span class="pin">MS1</span> <b>GND</b> · <span class="pin">MS2</span> <b>GND</b> (dirección UART 0)</li>
+        <li><span class="pin">CLK/USART</span> sin conectar</li>
+      </ul>
+    </div>
+
+    <div class="box" style="margin-top:14px">
+      <h2>Protección</h2>
+      <ul>
+        <li><b>100 µF / 35 V</b> entre VM y GND, junto al módulo</li>
+        <li>Nunca desconectar el motor con VM en vivo</li>
+        <li>GND común: 1 sola unión (estrella en el driver)</li>
+        <li>VIO = 3.3V, jamás el riel de 12V</li>
+      </ul>
+    </div>
+
+    <table>
+      <tr><th>Señal</th><th>ESP32</th><th>TMC2209</th></tr>
+      <tr><td>STEP</td><td>D26</td><td>STEP</td></tr>
+      <tr><td>DIR</td><td>D25</td><td>DIR</td></tr>
+      <tr><td>EN</td><td>D27</td><td>EN</td></tr>
+      <tr><td>UART TX</td><td>D17</td><td>PDN_UART (1k)</td></tr>
+      <tr><td>UART RX</td><td>D16</td><td>PDN_UART (1k)</td></tr>
+      <tr><td>Lógica</td><td>3.3V</td><td>VIO</td></tr>
+      <tr><td>Encoder A</td><td>D18</td><td>—</td></tr>
+      <tr><td>Encoder B</td><td>D19</td><td>—</td></tr>
+      <tr><td>Botón</td><td>D23</td><td>—</td></tr>
+    </table>
+  </div>
+</div>
+</body>
+</html>

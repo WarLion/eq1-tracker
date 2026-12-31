@@ -1,0 +1,7 @@
+# PlatformIO build output y librerías descargadas (se reinstalan con pio run)
+firmware/.pio/
+.pio/
+
+# Credenciales/certificados locales del servidor HTTPS de pruebas
+*.key
+eq1.crt

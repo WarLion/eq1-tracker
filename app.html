@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EQ1 Tracker — BLE</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; padding:0; background:#0b0f14; color:#e6edf3;
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width:520px; margin:0 auto; padding:18px; }
+  h1 { font-size:17px; margin:0 0 2px; color:#7ee787; font-weight:700; letter-spacing:.3px; }
+  .sub { color:#8b949e; font-size:12px; margin-bottom:16px; }
+  .card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; justify-content:space-between; align-items:baseline; padding:7px 0; }
+  .row + .row { border-top:1px solid #21262d; }
+  .k { color:#8b949e; font-size:13px; }
+  .v { font-size:18px; font-weight:700; color:#79c0ff; font-variant-numeric: tabular-nums; }
+  .v.green { color:#7ee787; } .v.amber { color:#ffa657; }
+  button { width:100%; padding:13px; border-radius:10px; border:1px solid #30363d;
+           background:#21262d; color:#e6edf3; font-size:15px; font-weight:600; margin-bottom:9px; }
+  button:active { background:#30363d; }
+  button.primary { background:#1f6feb; border-color:#1f6feb; color:#fff; }
+  button.on { background:#238636; border-color:#2ea043; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .grid button { margin:0; }
+  .status { font-size:12px; color:#8b949e; text-align:center; padding:8px 0; }
+  .err { color:#f85149; }
+  .big { font-size:26px; }
+  input[type=range] { -webkit-appearance:none; background:#21262d; border-radius:999px; height:8px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; border-radius:50%; background:#1f6feb; border:2px solid #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>EQ1 TRACKER</h1>
+  <div class="sub" id="conn">Sin conectar</div>
+
+  <div class="card">
+    <div class="row"><span class="k">Modo</span><span class="v" id="modo">—</span></div>
+    <div class="row"><span class="k">Velocidad</span><span class="v big" id="mult">—</span></div>
+    <div class="row"><span class="k">Sentido</span><span class="v" id="dir">—</span></div>
+    <div class="row"><span class="k">Motor</span><span class="v" id="drv">—</span></div>
+  </div>
+
+  <div class="grid">
+    <button class="primary" id="btnAuto">AUTO</button>
+    <button id="btnManual">MANUAL</button>
+  </div>
+  <div style="height:12px"></div>
+  <div class="card" style="padding:10px 14px">
+    <div class="row" style="padding:0 0 8px">
+      <span class="k">Velocidad (× sideral)</span>
+      <span class="v" id="sliderVal">1.000×</span>
+    </div>
+    <input id="multSlider" type="range" min="0.500" max="2.000" step="0.005" value="1.000"
+           style="width:100%; accent-color:#1f6feb; height:28px;">
+  </div>
+  <div style="height:9px"></div>
+  <button id="btnDir">Invertir sentido</button>
+  <div style="height:9px"></div>
+  <button id="btnConnect" class="on">Conectar</button>
+  <div class="status" id="log">Pulsa Conectar y elige EQ1-Tracker</div>
+</div>
+
+<script>
+const SERVICE = '6e1c0001-4c1a-4a4a-9b1a-7c5e2a1b0001';
+const CHAR_STATE = '6e1c0002-4c1a-4a4a-9b1a-7c5e2a1b0001';
+const CHAR_CMD   = '6e1c0003-4c1a-4a4a-9b1a-7c5e2a1b0001';
+
+let device, server, stateChar, cmdChar;
+let curMult = 1.0, curDir = 1;
+
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function log(t, err) {
+  const el = $('log');
+  el.textContent = t;
+  el.className = 'status' + (err ? ' err' : '');
+}
+
+async function connect() {
+  if (!navigator.bluetooth) { log('Este navegador no soporta Web Bluetooth (usa Chrome)', true); return; }
+  try {
+    log('Buscando EQ1-Tracker…');
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'EQ1-Tracker' }, { services: [SERVICE] }],
+      optionalServices: [SERVICE]
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      $('conn').textContent = 'Desconectado';
+      log('Desconectado');
+    });
+    server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SERVICE);
+    stateChar = await svc.getCharacteristic(CHAR_STATE);
+    cmdChar = await svc.getCharacteristic(CHAR_CMD);
+
+    await stateChar.startNotifications();
+    stateChar.addEventListener('characteristicvaluechanged', e => {
+      parseState(dec.decode(e.target.value));
+    });
+    const v = await stateChar.readValue();
+    parseState(dec.decode(v));
+
+    $('conn').textContent = 'Conectado: ' + device.name;
+    $('btnConnect').textContent = 'Desconectar';
+    log('Conectado');
+  } catch (err) {
+    log('Error: ' + err.message, true);
+  }
+}
+
+function disconnect() {
+  if (device && device.gatt.connected) device.gatt.disconnect();
+  $('btnConnect').textContent = 'Conectar';
+  $('conn').textContent = 'Sin conectar';
+}
+
+function parseState(s) {
+  // formato: MODO=AUTO;MULT=1.000;DIR=1;DRV=ON
+  const parts = {};
+  s.split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) parts[p.slice(0,i).trim()] = p.slice(i+1).trim(); });
+  if (parts.MODO) {
+    $('modo').textContent = parts.MODO;
+    $('modo').className = 'v ' + (parts.MODO === 'AUTO' ? 'green' : 'amber');
+    $('btnAuto').classList.toggle('on', parts.MODO === 'AUTO');
+    $('btnManual').classList.toggle('on', parts.MODO === 'MANUAL');
+  }
+  if (parts.MULT) {
+    curMult = parseFloat(parts.MULT);
+    $('mult').textContent = curMult.toFixed(3) + '×';
+    if (!sliderDragging) {
+      $('multSlider').value = curMult.toFixed(3);
+      $('sliderVal').textContent = curMult.toFixed(3) + '×';
+    }
+  }
+  if (parts.DIR) {
+    curDir = parseInt(parts.DIR);
+    $('dir').textContent = curDir > 0 ? '↻ Norte (+1)' : '↺ Sur (−1)';
+  }
+  if (parts.DRV) $('drv').textContent = parts.DRV;
+}
+
+async function send(cmd) {
+  if (!cmdChar) { log('No conectado', true); return; }
+  try {
+    await cmdChar.writeValue(enc.encode(cmd));
+  } catch (e) {
+    log('Error al enviar: ' + e.message, true);
+  }
+}
+
+$('btnConnect').onclick = () => (device && device.gatt.connected) ? disconnect() : connect();
+$('btnAuto').onclick   = () => send('AUTO');
+$('btnManual').onclick = () => send('MANUAL');
+$('btnDir').onclick    = () => send('DIR ' + (curDir > 0 ? -1 : 1));
+
+// --- Slider de velocidad: envía MULT con throttle (no inunda el BLE) ---
+let sliderDragging = false, sliderTimer = null, lastSentVal = 1.0;
+const slider = $('multSlider');
+function sliderSend(v) {
+  if (Math.abs(v - lastSentVal) < 0.0049) return;
+  lastSentVal = v;
+  send('MULT ' + v.toFixed(3));
+}
+slider.addEventListener('input', () => {
+  sliderDragging = true;
+  const v = parseFloat(slider.value);
+  $('sliderVal').textContent = v.toFixed(3) + '×';
+  $('mult').textContent = v.toFixed(3) + '×';
+  if (sliderTimer) clearTimeout(sliderTimer);
+  sliderTimer = setTimeout(() => sliderSend(v), 60);   // throttle 60 ms
+});
+slider.addEventListener('change', () => {
+  const v = parseFloat(slider.value);
+  $('sliderVal').textContent = v.toFixed(3) + '×';
+  sliderSend(v);
+  sliderDragging = false;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "board": {
+    "design_settings": {},
+    "layer_presets": []
+  },
+  "meta": {
+    "filename": "eq1-tracker.kicad_pro",
+    "version": 1
+  },
+  "schematic": {
+    "drawing": {
+      "default_line_thickness": 6.0,
+      "default_text_size": 50.0
+    },
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "sheets": [
+    [
+      "9410af66-8db9-4aa9-9ee2-38ae78ce12d6",
+      "Root"
+    ]
+  ]
+}
